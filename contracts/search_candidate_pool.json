@@ -1,0 +1,8 @@
+{
+  "file": "EPxx_search_candidate_pool.csv",
+  "version": "1",
+  "primary_key": "asset_id",
+  "required": ["asset_id", "file", "decision", "match_score", "duration", "source_url"],
+  "nonempty": ["asset_id", "file", "decision", "match_score", "duration"],
+  "enums": {"decision": ["keep", "reject", "pending"]}
+}

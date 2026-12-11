@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+secrets/
+.dsh/secrets/
+Agent_Work/
+VO_render/
+VO_face render/
+*.mp3
+*.wav
+*.mp4
+*.mov
+*.png
+*.jpg
+*.jpeg
+*.webp
+.DS_Store
+build/
+dist/
+release/
+.venv/
+venv/
+node_modules/

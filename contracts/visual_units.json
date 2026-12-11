@@ -1,0 +1,22 @@
+{
+  "file": "EPxx_visual_units.csv",
+  "version": "3",
+  "primary_key": "unit_id",
+  "required": [
+    "unit_id", "P", "sentence_ids", "concept", "visible_proxy",
+    "shot_brief", "repeat_of", "variation_axes",
+    "concept_class", "proxy_class", "proxy_object", "proxy_basis",
+    "symbolic_level", "adult_non_explicit", "carrier"
+  ],
+  "nonempty": [
+    "unit_id", "P", "sentence_ids", "concept", "visible_proxy", "shot_brief",
+    "concept_class", "proxy_class", "proxy_object", "proxy_basis",
+    "symbolic_level", "adult_non_explicit", "carrier"
+  ],
+  "enums": {
+    "concept_class": ["failure", "arrogance", "desire", "fear", "corruption", "exploitation", "hope", "loneliness", "innovation", "fate"],
+    "proxy_class": ["real_asset", "ai_scene", "img2img", "diagram", "compare", "archive", "body_gesture", "place"],
+    "symbolic_level": ["low", "medium", "high"],
+    "adult_non_explicit": ["true", "false"]
+  }
+}

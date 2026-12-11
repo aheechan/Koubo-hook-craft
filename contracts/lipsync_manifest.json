@@ -1,0 +1,8 @@
+{
+  "file": "EPxx_lipsync_manifest.csv",
+  "version": "2",
+  "primary_key": "P",
+  "required": ["P", "face_asset_id", "audio_file", "video_file", "status", "vo_sec", "sha256"],
+  "nonempty": ["P", "face_asset_id", "audio_file", "video_file", "status", "vo_sec", "sha256"],
+  "enums": {"status": ["ok", "failed", "pending"]}
+}

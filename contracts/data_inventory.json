@@ -1,0 +1,8 @@
+{
+  "file": "EPxx_data_inventory.csv",
+  "version": "1",
+  "primary_key": "data_id",
+  "allow_empty": true,
+  "required": ["data_id", "claim_id", "fact", "value", "unit", "period", "source_url", "source_tier", "notes"],
+  "nonempty": ["data_id", "fact", "value", "unit", "source_tier"]
+}

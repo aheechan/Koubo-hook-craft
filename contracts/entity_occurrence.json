@@ -1,0 +1,11 @@
+{
+  "file": "EPxx_entity_occurrence.csv",
+  "version": "1",
+  "primary_key": ["sentence_id", "entity"],
+  "required": [
+    "sentence_id", "P", "entity", "entity_type", "mention_type",
+    "matched_alias", "required", "first_appearance", "visual_required",
+    "person_plate_status"
+  ],
+  "nonempty": ["sentence_id", "P", "entity", "entity_type", "mention_type"]
+}

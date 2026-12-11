@@ -1,0 +1,16 @@
+{
+  "file": "EPxx_entity_register.csv",
+  "version": "3",
+  "primary_key": "entity_id",
+  "required": [
+    "entity_id", "entity_type", "canonical_name", "aliases_zh", "aliases_en",
+    "first_sentence_id", "first_P", "role_in_story", "required_asset",
+    "search_queries", "source_classes", "search_priority", "attempted_sources",
+    "candidate_count", "verified_asset_ids", "status", "notes"
+  ],
+  "enums": {
+    "search_priority": ["P0", "P1", "P2"],
+    "entity_type": ["PERSON", "WORK", "PRODUCT", "ORG", "PLACE", "COLLECTION", "EVENT", "CONCEPT"]
+  },
+  "nonempty": ["entity_id", "canonical_name", "first_sentence_id", "required_asset", "search_queries", "source_classes", "search_priority", "status"]
+}

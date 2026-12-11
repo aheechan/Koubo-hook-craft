@@ -1,0 +1,12 @@
+{
+  "file": "EPxx_api_gen_log.csv",
+  "version": "1",
+  "primary_key": "asset_id",
+  "required": [
+    "asset_id", "P", "sentence_id", "unit_id", "media_type",
+    "file", "prompt", "visible_proxy", "shot_brief",
+    "visual_id", "duration", "first_frame_asset", "repeat_of", "variation_axes"
+  ],
+  "nonempty": ["asset_id", "P", "sentence_id", "unit_id", "media_type", "file", "prompt", "visible_proxy", "shot_brief", "visual_id"],
+  "enums": {"media_type": ["image", "i2v", "video"]}
+}

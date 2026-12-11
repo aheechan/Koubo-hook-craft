@@ -1,0 +1,16 @@
+{
+  "file": "EPxx_asset_registry.csv",
+  "version": "3",
+  "primary_key": "asset_id",
+  "required": [
+    "asset_id", "visual_id", "dhash", "sha256", "file", "media_type", "source_type",
+    "role", "P", "unit_id", "status", "used_in", "sourcing_status", "search_status",
+    "source_url", "license", "author", "retrieved_at"
+  ],
+  "enums": {
+    "status": ["planned", "candidate", "approved", "rejected", "used"],
+    "media_type": ["image", "i2v", "video", "audio"],
+    "source_type": ["search", "archive", "museum", "official", "ai", "api", "upload"]
+  },
+  "nonempty": ["asset_id", "file", "media_type", "source_type", "role", "status"]
+}

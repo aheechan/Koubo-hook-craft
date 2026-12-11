@@ -1,0 +1,212 @@
+{
+  "version": "1.0",
+  "name": "koubo-hook-craft",
+  "steps": [
+    {
+      "id": "step0",
+      "title": "项目建立与目录合同",
+      "requires": [],
+      "produces": [
+        "Agent_Work/online_search",
+        "Agent_Work/shot_plan"
+      ],
+      "gate": "gates/gate0_structure.py",
+      "next": "step1a",
+      "allowed_actions": [
+        "scaffold",
+        "structure_check"
+      ],
+      "forbidden_actions": [
+        "api_generate",
+        "shot_plan",
+        "ready"
+      ]
+    },
+    {
+      "id": "step1a",
+      "title": "事实核对 / 红线 / P 划分",
+      "requires": [
+        "EPxx_中英双语_orig.txt"
+      ],
+      "produces": [
+        "EPxx_fact_check.csv",
+        "EPxx_redline_review.csv",
+        "EPxx_production_plan.csv"
+      ],
+      "gate": "gates/gate1a_writing.py",
+      "next": "step1b",
+      "allowed_actions": [
+        "fact_check",
+        "redline_review",
+        "build_production_plan"
+      ],
+      "forbidden_actions": [
+        "tts",
+        "api_generate",
+        "i2v",
+        "ready"
+      ]
+    },
+    {
+      "id": "step1b",
+      "title": "TTS / 句级时间轴 / SRT",
+      "requires": [
+        "EPxx_fact_check.csv",
+        "EPxx_redline_review.csv",
+        "EPxx_production_plan.csv"
+      ],
+      "produces": [
+        "VO_render",
+        "EPxx_sentence_timing.json",
+        "EPxx_EN_full.srt"
+      ],
+      "gate": "gates/gate1b_writing.py",
+      "next": "step2.5",
+      "allowed_actions": [
+        "tts",
+        "timing"
+      ],
+      "forbidden_actions": [
+        "api_generate",
+        "i2v",
+        "ready"
+      ]
+    },
+    {
+      "id": "step2.5",
+      "title": "实体 / 搜索 / 数据卡 / visual_units / pre_shot",
+      "requires": [
+        "EPxx_entity_register.csv",
+        "EPxx_entity_occurrence.csv"
+      ],
+      "produces": [
+        "EPxx_entity_register.csv",
+        "EPxx_entity_occurrence.csv",
+        "EPxx_online_search_log.csv",
+        "EPxx_visual_units.csv",
+        "EPxx_pre_shot_plan.csv",
+        "EPxx_data_inventory.csv",
+        "EPxx_data_card_inventory.csv",
+        "EPxx_search_candidate_pool.csv"
+      ],
+      "gate": "gates/gate2_search.py",
+      "next": "step2.6",
+      "allowed_actions": [
+        "search",
+        "download",
+        "classify",
+        "build_entities",
+        "build_visual_units",
+        "build_pre_shot"
+      ],
+      "forbidden_actions": [
+        "api_generate",
+        "i2v",
+        "shot_plan",
+        "ready"
+      ]
+    },
+    {
+      "id": "step2.6",
+      "title": "API 生图（仅在搜索门闸通过后）",
+      "requires": [
+        "EPxx_entity_register.csv",
+        "EPxx_visual_units.csv",
+        "EPxx_coverage.json"
+      ],
+      "produces": [
+        "EPxx_api_gen_log.csv",
+        "Agent_Work/online_search/image/api_gen"
+      ],
+      "gate": "gates/gate2c_api.py",
+      "next": "step2.5b",
+      "allowed_actions": [
+        "api_generate",
+        "i2i",
+        "crop",
+        "review_generated"
+      ],
+      "forbidden_actions": [
+        "shot_plan",
+        "i2v",
+        "ready",
+        "api_generate_for_p0"
+      ]
+    },
+    {
+      "id": "step2.5b",
+      "title": "资产登记与 footage",
+      "requires": [
+        "EPxx_asset_registry.csv"
+      ],
+      "produces": [
+        "EPxx_asset_registry.csv",
+        "Agent_Work/shot_plan/footage"
+      ],
+      "gate": "gates/gate2b_asset.py",
+      "next": "step3",
+      "allowed_actions": [
+        "register_asset",
+        "approve_asset",
+        "copy_to_footage"
+      ],
+      "forbidden_actions": [
+        "api_generate_without_search",
+        "i2v",
+        "ready"
+      ]
+    },
+    {
+      "id": "step3",
+      "title": "Lip-sync",
+      "requires": [
+        "VO_render/EPxx_Pxx_vo.mp3"
+      ],
+      "produces": [
+        "EPxx_lipsync_selection.csv",
+        "VO_face render/EPxx_lipsync_manifest.csv",
+        "VO_face render/EPxx_Pxx_lipsync.mp4"
+      ],
+      "gate": "gates/gate3_lipsync.py",
+      "next": "step4",
+      "allowed_actions": [
+        "select_face",
+        "lipsync",
+        "collect_lipsync"
+      ],
+      "forbidden_actions": [
+        "shot_plan",
+        "ready"
+      ]
+    },
+    {
+      "id": "step4",
+      "title": "i2v / shot_plan / media / plate / READY",
+      "requires": [
+        "EPxx_shot_plan.csv",
+        "EPxx_media_manifest.csv",
+        "EPxx_plate_meta.csv"
+      ],
+      "produces": [
+        "EPxx_shot_plan.csv",
+        "EPxx_media_manifest.csv",
+        "EPxx_plate_meta.csv",
+        "EPxx_step25_review.json",
+        "EPxx_i2v_plan.csv"
+      ],
+      "gate": "gates/gate4_shot_ready.py",
+      "next": "ready",
+      "allowed_actions": [
+        "build_i2v_plan",
+        "build_shot_plan",
+        "build_media_manifest",
+        "build_plate_meta",
+        "review"
+      ],
+      "forbidden_actions": [
+        "skip_gate",
+        "ready_by_hand"
+      ]
+    }
+  ]
+}

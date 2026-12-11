@@ -1,0 +1,7 @@
+{
+  "file": "EPxx_i2v_plan.csv",
+  "version": "1",
+  "primary_key": ["P", "i2v_index"],
+  "required": ["P", "i2v_index", "unit_id", "start", "end", "duration", "first_frame_asset"],
+  "nonempty": ["P", "i2v_index", "unit_id", "duration", "first_frame_asset"]
+}

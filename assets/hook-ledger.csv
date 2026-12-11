@@ -1,0 +1,6 @@
+script_id,unit_id,start_s,end_s,text,unit_type,hook_family,hook_family_2,viewer_question,mechanism,promise,payoff_at,payoff_type,payoff_quality,loop_id,loop_action,stakes,specificity,credibility,cognitive_load,notes
+demo-01,U01,0,4,"他每天只工作4小时，公司却比同行多赚3倍。",cold_open,concrete_anomaly,curiosity_gap,"他怎么做到的？","精确数字加同行对比，制造预测误差","解释4小时工作法的关键变量",U04,info,partial,L1,open,"错过关键变量，继续用时长换结果",2,1,1,"数字具体，但来源未说明"
+demo-01,U02,4,12,"更奇怪的是，他下午基本不回消息。",evidence,concrete_anomaly,,"不回消息公司怎么运转？","第二重异常，加深同一个缺口","说明决策权如何下放",U04,info,partial,L1,escalate,"以为管理就是随时响应",2,1,1,"与U01同一 loop，不另开"
+demo-01,U03,12,24,"我一开始以为，是他特别会抓风口。后来发现，恰恰相反。",turn,counter_intuitive,,"真正的原因是什么？","先立起一个合理旧解释，再推翻","排除风口论",U04,info,partial,L1,escalate,"继续把结果归因于运气",1,2,1,"旧解释越合理，转折越有力"
+demo-01,U04,24,38,"关键不是时间管理，而是他把决策拆成了三种：必须他做、可以授权、根本不该做。",payoff,utility,,"那三种怎么分？","给出可操作的分类框架","解释4小时工作法的关键变量",U04,utility,full,L1,payoff,"听完仍不知道该怎么分",2,2,1,"主承诺在这里兑现"
+demo-01,U05,38,45,"如果你也在用时间换结果，先别学他四点下班。先问一句：你每天做的决策里，有多少根本不该由你做？",close,identity,,"我是不是也这样？","把方法转成自我诊断问题","给观众一个今天能做的判断",U05,identity,full,L1,close,"继续用忙碌代替判断",2,2,1,"结尾回扣开头，留动作"

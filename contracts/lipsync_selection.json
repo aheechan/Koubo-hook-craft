@@ -1,0 +1,8 @@
+{
+  "file": "EPxx_lipsync_selection.csv",
+  "version": "1",
+  "primary_key": "P",
+  "required": ["P", "face_asset_id", "required", "vo_sec"],
+  "nonempty": ["P", "face_asset_id", "required", "vo_sec"],
+  "enums": {"required": ["true", "false"]}
+}

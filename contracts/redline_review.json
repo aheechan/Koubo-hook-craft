@@ -1,0 +1,11 @@
+{
+  "file": "EPxx_redline_review.csv",
+  "version": "1",
+  "primary_key": "review_id",
+  "required": ["review_id", "sentence_id", "signal", "evidence", "status", "reviewer"],
+  "nonempty": ["review_id", "sentence_id", "signal", "evidence", "status", "reviewer"],
+  "enums": {
+    "signal": ["first_person_experience", "fabricated_identity", "threat", "correlation_as_causation", "fake_deadline", "medical_claim", "financial_guarantee", "none"],
+    "status": ["pass", "fail", "na"]
+  }
+}
