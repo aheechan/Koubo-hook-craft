@@ -415,6 +415,22 @@ Per-project working directory:
 
 ### 6.1 Install
 
+Pick one of the two ways below.
+
+**From a release (no git needed):**
+
+1. Open [Releases](https://github.com/aheechan/Koubo-hook-craft/releases) and download `Koubo-hook-craft_v0.1.74.zip` from `v0.1.74`.
+2. Unzip it anywhere — the archive contains one `Koubo-hook-craft_v0.1.74/` folder.
+3. Install the dependencies inside that folder:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Verify the download against `SHA256SUMS.txt` in the same release if you want to be sure it arrived intact.
+
+**From source:**
+
 ```bash
 git clone https://github.com/aheechan/Koubo-hook-craft.git
 cd Koubo-hook-craft

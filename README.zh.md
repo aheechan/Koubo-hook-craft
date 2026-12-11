@@ -415,6 +415,22 @@ Koubo-hook-craft/
 
 ### 6.1 安装
 
+下面两种方式任选其一。
+
+**从发布包安装（不需要 git）：**
+
+1. 打开 [Releases](https://github.com/aheechan/Koubo-hook-craft/releases)，在 `v0.1.74` 下下载 `Koubo-hook-craft_v0.1.74.zip`。
+2. 解压到任意目录，压缩包内只有一个 `Koubo-hook-craft_v0.1.74/` 文件夹。
+3. 在该文件夹内安装依赖：
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+需要核对完整性时，用同一 Release 里的 `SHA256SUMS.txt` 校验下载文件。
+
+**从源码安装：**
+
 ```bash
 git clone https://github.com/aheechan/Koubo-hook-craft.git
 cd Koubo-hook-craft
