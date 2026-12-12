@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """A-prime single entry: state / next / gate / advance / approve / ready."""
-import argparse, json, subprocess, sys, os
+import argparse, json, subprocess, sys, os, csv
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,12 +47,24 @@ def require_state(p):
         raise SystemExit(2)
     return s
 
+def seed_templates(p):
+    """Copy empty CSV headers for a new project; never overwrite existing files."""
+    td = SKILL / "templates"
+    if not td.exists():
+        return
+    prefix = project_prefix(p)
+    for f in td.glob("*.csv"):
+        dst = p / f"{prefix}_{f.name}"
+        if not dst.exists():
+            dst.write_bytes(f.read_bytes())
+
 def cmd_init(args):
     p = Path(args.project)
     if args.step != "step0":
         print(json.dumps({"error": "init only allows step0", "hint": "use adopt --confirm for legacy projects"}, ensure_ascii=False, indent=2))
         raise SystemExit(2)
     scaffold(p)
+    seed_templates(p)
     step = "step0"
     s = {"project": project_prefix(p), "step": step, "status": "active", "attempt": 0,
          "workflow_version": WORKFLOW["version"], "updated_at": now()}
@@ -194,8 +206,20 @@ def cmd_ready(args):
         print(json.dumps({"error": "missing", "files": missing}, ensure_ascii=False)); raise SystemExit(1)
     import hashlib
     def sha(x): return hashlib.sha256(x.read_bytes()).hexdigest()
-    ready = {"status": "ready", "project": project_prefix(p), "finished_at": now(),
-             "files": {x.name: sha(x) for x in need}, "gate": data}
+    prefix = project_prefix(p)
+    shot_rows = list(csv.DictReader(open(p / f"{prefix}_shot_plan.csv", encoding="utf-8-sig")))
+    media_rows = list(csv.DictReader(open(p / f"{prefix}_media_manifest.csv", encoding="utf-8-sig")))
+    reg_rows = list(csv.DictReader(open(p / f"{prefix}_asset_registry.csv", encoding="utf-8-sig")))
+    spare_rows = list(csv.DictReader(open(p / f"{prefix}_spare_i2v.csv", encoding="utf-8-sig"))) if (p / f"{prefix}_spare_i2v.csv").exists() else []
+    reg_mt = {r.get("asset_id"): r.get("media_type") for r in reg_rows}
+    shot_i2v = sum(1 for r in shot_rows if r.get("asset_type") in ("i2v", "video"))
+    reg_i2v = sum(1 for r in shot_rows if r.get("asset_type") in ("i2v", "video") and reg_mt.get(r.get("asset_id")) in ("i2v", "video"))
+    counts = {"i2v_placements": shot_i2v, "registry_i2v": reg_i2v,
+              "spare_i2v": len(spare_rows), "media_rows": len(media_rows), "shot_rows": len(shot_rows)}
+    if shot_i2v != reg_i2v:
+        print(json.dumps({"error": "R6 counts mismatch", "counts": counts}, ensure_ascii=False)); raise SystemExit(1)
+    ready = {"status": "ready", "project": prefix, "finished_at": now(),
+             "files": {x.name: sha(x) for x in need}, "counts": counts, "gate": data}
     write_json(p / f"{project_prefix(p)}_READY.json", ready)
     s["status"] = "done"; write_json(state_path(p), s)
     print(json.dumps(ready, ensure_ascii=False, indent=2))

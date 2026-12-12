@@ -56,7 +56,7 @@ references/
 
 ```text
 没有 manual 机制
-没有项目专属配置
+没有 EP23 / EP22 专属配置
 没有旧路径 api_gen / image / video 作为当前目录
 ```
 

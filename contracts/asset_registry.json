@@ -1,16 +1,18 @@
 {
   "file": "EPxx_asset_registry.csv",
-  "version": "3",
+  "version": "5",
   "primary_key": "asset_id",
   "required": [
     "asset_id", "visual_id", "dhash", "sha256", "file", "media_type", "source_type",
     "role", "P", "unit_id", "status", "used_in", "sourcing_status", "search_status",
-    "source_url", "license", "author", "retrieved_at"
+    "source_url", "license", "author", "retrieved_at", "lifecycle", "entity_id"
   ],
   "enums": {
     "status": ["planned", "candidate", "approved", "rejected", "used"],
     "media_type": ["image", "i2v", "video", "audio"],
-    "source_type": ["search", "archive", "museum", "official", "ai", "api", "upload"]
+    "source_type": ["search", "archive", "museum", "official", "ai", "api", "upload"],
+    "role": ["person", "work", "product", "place", "archive", "concept", "scene", "lip_sync_source", "i2v_frame", "data_card"],
+    "lifecycle": ["available", "person_verified", "selected_still", "used_still", "selected_frame", "framed", "i2v_source", "used_i2v", "spare"]
   },
   "nonempty": ["asset_id", "file", "media_type", "source_type", "role", "status"]
 }

@@ -1,14 +1,14 @@
 {
   "file": "EPxx_shot_plan.csv",
-  "version": "2",
+  "version": "3",
   "primary_key": "placement_id",
   "required": [
-    "placement_id", "P", "sentence_id", "t_in", "t_out",
+    "placement_id", "P", "sentence_id", "visual_unit_id", "t_in", "t_out",
     "asset_id", "asset_type", "role", "status"
   ],
   "enums": {
     "asset_type": ["image", "i2v", "video"],
     "status": ["resolved"]
   },
-  "nonempty": ["placement_id", "P", "sentence_id", "asset_id", "asset_type", "role", "status"]
+  "nonempty": ["placement_id", "P", "sentence_id", "visual_unit_id", "asset_id", "asset_type", "role", "status"]
 }

@@ -160,7 +160,7 @@
       "id": "step3",
       "title": "Lip-sync",
       "requires": [
-        "VO_render/EPxx_Pxx_vo.mp3"
+        "VO_render"
       ],
       "produces": [
         "EPxx_lipsync_selection.csv",
@@ -192,7 +192,9 @@
         "EPxx_media_manifest.csv",
         "EPxx_plate_meta.csv",
         "EPxx_step25_review.json",
-        "EPxx_i2v_plan.csv"
+        "EPxx_i2v_plan.csv",
+        "EPxx_中英双语_生产P.txt",
+        "EPxx_spare_i2v.csv"
       ],
       "gate": "gates/gate4_shot_ready.py",
       "next": "ready",

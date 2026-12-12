@@ -27,5 +27,13 @@ class TestKouboGuards(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("requires step4", r.stdout)
 
+    def test_init_seeds_templates(self):
+        self.run_cli("init", str(self.p))
+        reg = self.p / "EP99_asset_registry.csv"
+        self.assertTrue(reg.exists())
+        header = reg.read_text(encoding="utf-8-sig").splitlines()[0]
+        self.assertIn("entity_id", header)
+        self.assertIn("lifecycle", header)
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # START HERE — koubo-hook-craft
 
-版本：v174  
+版本：v183  
 入口：新 agent 先读这一页，再读 `SKILL.md`。
 
 ## 0. 开始前只问三件事
@@ -25,6 +25,18 @@ API_GATEWAY=http://192.168.0.109:8000
 COMFY_URL=http://192.168.0.109:8188
 ```
 
+### 0.1 新项目启动清单
+
+```text
+1. koubo init
+   → 自动复制 templates/ 的空表头
+2. asset_registry 使用 v5:
+   role / lifecycle / entity_id 从第一天填写
+3. assign_assets --phase plan
+   → 先自动运行 check_new_project.py
+4. assign_assets --phase finalize
+```
+
 ## 1. 默认执行顺序
 
 ```text
@@ -37,6 +49,14 @@ step2.5b asset_registry / footage
 step3  Lip-sync
 step4  i2v / shot_plan / media / plate / step25
 ready
+```
+
+`Agent_Work/Manual_Tipz/` 是下游产物目录：
+
+```text
+不属于本 skill
+不触发任何 gate
+不检查
 ```
 
 命令：
@@ -117,7 +137,11 @@ unit_count(P) < 4：不做 i2v，用静帧
 条数：
 
 ```text
-n = 4..min(8, unit_count, floor(vo_sec / 3))
+unit>=6 且 floor(vo_sec/3)>=4：
+n = 4..min(8, unit_count, floor(vo_sec/3))
+
+4<=unit<6：
+n = 1..min(8, unit_count, floor(vo_sec/3))
 ```
 
 如果：
@@ -136,6 +160,97 @@ floor(vo_sec / 3) < 4
 不同 first_frame
 同一 (P, unit_id) 不重复
 ```
+
+### 4.1 首帧预处理
+
+每个 i2v 首帧必须先过：
+
+```text
+scripts/prepare_i2v_frame.py
+→ 16:9 cover-crop
+→ 输出图 + .json
+→ registry role=i2v_frame
+```
+
+硬规则：
+
+```text
+未过脚本的原始图不得提交 i2v
+网络搜索的人物不得裁切、不得进入 i2v
+```
+
+### 4.2 分配器（唯一写源）
+
+素材绑定不手写，由分配器产出：
+
+```bash
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
+```
+
+`plan` 产出：
+
+```text
+pre_shot_plan.csv
+i2v_plan.csv
+asset_registry.lifecycle
+```
+
+`plan` 会先运行：
+
+```text
+scripts/check_new_project.py
+```
+
+缺文件、缺列、person 缺 entity_id、data_card 缺 unit_id：
+
+```text
+直接 fail
+不进入分配
+```
+
+`finalize` 产出：
+
+```text
+shot_plan.csv
+media_manifest.csv
+spare_i2v.csv
+asset_registry 终态
+```
+
+mirror 根：
+
+```text
+<Project>/delivery/
+```
+
+不在 `Agent_Work/` 下。
+
+lifecycle：
+
+```text
+人物：
+  approved → person_verified → used_still
+
+静帧：
+  approved → available → selected_still → used_still
+
+i2v：
+  approved → available → selected_frame → framed(16:9)
+  → i2v_source（原图作废）
+  → 成片 used_i2v
+```
+
+不变式：
+
+```text
+I1 role=person 永不进 i2v
+I2 visual_id 只消耗一次
+I3 原图 selected_frame 后作废
+```
+
+不要手写 `pre_shot` 的 asset 绑定。  
+不要手改 `asset_registry.lifecycle`。
 
 ## 5. Lip-sync
 
@@ -206,11 +321,11 @@ asset_id / file / decision / match_score / duration / source_url
 评分：
 
 ```text
-0 无关
-1 弱相关
-2 相关但不可用
-3 可用
-4 高度匹配
+1 无关
+2 弱相关
+3 相关但不可用
+4 可用
+5 高度匹配
 ```
 
 只有：
@@ -238,6 +353,34 @@ TTS 后按 P 合成 audio
 ```
 
 不用估算值伪造句级时间。
+
+### 7.1 生产P
+
+```text
+EPxx_中英双语_生产P.txt
+```
+
+只给后期人员看：
+
+```text
+不是 TTS 输入
+不是 READY 文件
+不交付下游
+不进入 media_manifest
+```
+
+### 7.2 orig 的 Outro 与来源
+
+`EPxx_中英双语_orig.txt` 包含：
+
+```text
+## Outro / 结尾
+## 来源
+## Sources
+```
+
+Outro 默认不进 P、不进 TTS，用于片尾卡。  
+来源不进入 TTS，但作为下游引用依据，必须保留。
 
 ## 8. plate
 
@@ -267,6 +410,9 @@ references/pronunciation.md
 不要把 character_refs 当角色图目录
 不要把 VO_face render 当 TTS
 不要自己扩展 Lip-sync 选 P 规则
+不要手写 pre_shot 的 asset 绑定
+不要手改 asset_registry.lifecycle
+不要把已作废的 i2v_source 原图再当静帧
 ```
 
 ## 11. variation_axes
@@ -291,3 +437,4 @@ category 必须在枚举内
 tone / color 不算独立轴
 第 3 次重复必须含 space 或 narrative
 ```
+

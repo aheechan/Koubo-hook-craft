@@ -2,7 +2,7 @@
 name: koubo-hook-craft
 description: 口播视频制作技能：从中文/英文脚本、事实核对、P 划分、TTS 与句级时间轴，到实体与素材检索、数据卡、visual_units、i2v、shot_plan、READY 和下游交接。用于技术解说、历史/商业/文化分析等长视频；强调可认证人物、作品、产品、地标，先搜索后 API，禁止用 AI 替代核心实体。包含 Lip-sync、资产登记、重复母题变化和覆盖率门闸。
 metadata:
-  version: "174"
+  version: "183"
 ---
 
 # 口播视频制作 Skill
@@ -12,6 +12,9 @@ metadata:
 ```text
 START-HERE.md
 ```
+
+新项目不需要 `migrate_roles.py`。  
+只有已有旧 `asset_registry` 的项目才看 `references/legacy-migration.md`。
 
 本 skill 负责把已经写好的中英文口播稿做成可渲染的 1080p 视频资产包。  
 `video-explainer` 负责最终动效与渲染；本 skill 负责到 `READY` 为止的上游。
@@ -136,6 +139,65 @@ references/attention-budget.md
 | 步骤3 Lip-sync | step3 | gate3 |
 | 步骤4 shot_plan/READY | step4 | gate4 |
 | READY | ready | koubo ready |
+
+### 2A. 每步必须产出的文件
+
+```text
+step0
+  Agent_Work/online_search/
+  Agent_Work/shot_plan/
+  Agent_Work/state/
+  VO_render/
+  VO_face render/
+
+step1a
+  EPxx_fact_check.csv
+  EPxx_redline_review.csv
+  EPxx_production_plan.csv
+
+step1b
+  VO_render/EPxx_Pxx_vo.mp3
+  VO_render/EPxx_EN_full.mp3
+  EPxx_sentence_timing.json
+  EPxx_EN_full.srt
+
+step2.5
+  EPxx_entity_register.csv
+  EPxx_entity_occurrence.csv
+  EPxx_online_search_log.csv
+  EPxx_search_candidate_pool.csv
+  EPxx_data_inventory.csv
+  EPxx_data_card_inventory.csv
+  EPxx_visual_units.csv
+  EPxx_pre_shot_plan.csv
+
+step2.6
+  EPxx_api_gen_log.csv
+  Agent_Work/online_search/image/api_gen/
+
+step2.5b
+  EPxx_asset_registry.csv
+  Agent_Work/shot_plan/footage/
+
+step3
+  EPxx_lipsync_selection.csv
+  VO_face render/EPxx_lipsync_manifest.csv
+  VO_face render/EPxx_Pxx_lipsync.mp4
+
+step4
+  EPxx_i2v_plan.csv
+  EPxx_shot_plan.csv
+  EPxx_media_manifest.csv
+  EPxx_plate_meta.csv
+  EPxx_spare_i2v.csv
+  EPxx_step25_review.json
+  EPxx_中英双语_生产P.txt
+
+ready
+  EPxx_READY.json
+```
+
+gate 失败时，evidence 必须回显缺失文件与下一步动作。
 
 
 ## 3. 步骤1a：事实核对、红线、P 划分
@@ -302,6 +364,39 @@ EPxx_EN_full.srt
 
 Lip-sync 的 `vo_sec` 取成片实际音轨的 P 时长。  
 中英不能混成一条 TTS 音轨。
+
+## 3D. orig 的片尾与来源
+
+`EPxx_中英双语_orig.txt` 必须包含：
+
+```text
+## Outro / 结尾
+ZH:
+EN:
+
+## 来源
+1. 来源名
+   URL
+
+## Sources
+1. Source name
+   URL
+```
+
+规则（硬规定）：
+
+```text
+orig 末尾必须有 Outro / 结尾
+orig 末尾必须有 来源 / Sources
+位置与 EP22 的中英双语_orig 一致
+下游会自动查阅并引用
+不得删除、不得只留中文或只留英文
+```
+
+Outro 默认不进入 P，不进入 TTS；用于片尾卡/文字卡。  
+来源不进入 TTS，但作为下游引用依据，必须保留。
+
+如果 Outro 要被朗读，必须在 production_plan 中显式建 P；否则不读。
 
 ## 3A. 兼容产物（进入步骤4前）
 
@@ -506,9 +601,10 @@ X API
 5. visual_id 唯一
 6. i2v 首帧唯一
 7. 每 P i2v 数 ≤ 独立 unit 数
-8. i2v：unit>=4 的 P 必须做；n = 4..min(8, unit, floor(vo_sec/3))
-   unit<4 的 P 禁止 i2v
-   floor(vo_sec/3)<4 的 P 不做 i2v，用静帧
+8. i2v：unit>=4 的 P 必须做
+   unit>=6 且 floor(vo_sec/3)>=4：n = 4..min(8, unit, floor(vo_sec/3))
+   4<=unit<6：n = 1..min(8, unit, floor(vo_sec/3))
+   unit<4 或 floor(vo_sec/3)<4：不做 i2v，用静帧
 9. 图片 1.5–5s，i2v 3–9s
 10. pre_shot 覆盖 sentence 且总时长 = 音频
 11. 重复母题至少 2 个变化轴
@@ -549,6 +645,16 @@ source_url / source_tier / notes
 card_id / data_id / card_text / source_url / ai_redraw / status
 ```
 
+数据卡登记到 `asset_registry` 时：
+
+```text
+role = data_card
+unit_id = 对应 visual_unit.unit_id（必填）
+status = approved
+```
+
+`unit_id` 缺失时，分配器无法把卡片绑到对应 unit，视为登记不合格。
+
 gate 检查：
 
 ```text
@@ -558,7 +664,23 @@ card_text 不重复
 ai_redraw=true 必须 status=approved 且有 source_url
 ```
 
-数据卡只承担数据与结构，不用 AI 重画数字。
+数据卡采用 B 方案：
+
+```text
+API 生图 / 排版后登记
+ai_redraw=true
+status=approved
+source_url 必填
+```
+
+只允许 AI 生成背景/版式，不允许 AI 重画关键数字。  
+数字以 data_inventory 为准；AI 只负责视觉呈现。
+
+可追溯样例：
+
+```text
+EP22 / shot_plan/footage/ep22_scene_card_03.png
+```
 
 ### 4.6 visual_units
 
@@ -720,6 +842,22 @@ registry status=approved
 → 才允许复制到 Agent_Work/shot_plan/footage
 ```
 
+footage 白名单：
+
+```text
+role ∈ {person, work, place, archive, broll, visual, shot}
+```
+
+硬排除：
+
+```text
+lip_sync_source
+data_card
+```
+
+`lip_sync_source` 只进 `VO_face render/`，永不复制到 footage。  
+`data_card` 只进 `shot_plan/data_cards/`，永不复制到 footage。
+
 核心实体、数据卡、face 资产、visual selection 都必须进入：
 
 ```text
@@ -859,19 +997,101 @@ P 划分
 
 Lip-sync 后只改变口型视频，不改这三项。
 
+Lip-sync 成片只作后期二次制作素材：
+
+```text
+进 lipsync_manifest
+进 READY
+不进入 shot_plan
+不进入 media_manifest
+不进入 footage
+```
+
 ## 7. 步骤4：i2v、shot_plan、READY
 
 ### 7.1 i2v plan
 
+每个 i2v 首帧必须先过：
+
 ```text
+scripts/prepare_i2v_frame.py
+```
+
+产物：
+
+```text
+Agent_Work/shot_plan/i2v_frames/EPxx_Pxx_<unit>_16x9.jpg
+Agent_Work/shot_plan/i2v_frames/EPxx_Pxx_<unit>_16x9.jpg.json
+```
+
+要求：
+
+```text
+16:9 cover-crop
+不拉伸
+target_size 16:9
+.json 写 source / crop_box / mode / stretched
+```
+
+asset_registry 登记：
+
+```text
+role = i2v_frame
+file = 已处理 16:9 图
+sha256 / dhash 必填
+```
+
+硬规则：
+
+```text
+未过 prepare_i2v_frame.py 的原始图不得提交 i2v
+所有网络搜索的人物不得裁切、不得进入 i2v
+人物图只能用于人物 plate / persona，不得作为 i2v 首帧
+```
+
 先写 EPxx_i2v_plan.csv
-first_frame_asset 必填
+first_frame_asset 必填，且必须是 registry 中 role=i2v_frame 的已处理图
 unit>=4 的 P 必须做 i2v
-n = 4..min(8, unit_count, floor(vo_sec/3))
-unit<4 的 P 不做 i2v
-floor(vo_sec/3)<4 的 P 不做 i2v，用静帧
+unit>=6 且 floor(vo_sec/3)>=4：n = 4..min(8, unit_count, floor(vo_sec/3))
+4<=unit<6：n = 1..min(8, unit_count, floor(vo_sec/3))
+unit<4 或 floor(vo_sec/3)<4：不做 i2v，用静帧
 i2v 3–9s
 每条 i2v 使用不同 unit、不同 first_frame
+允许插入未使用但匹配的 footage 素材，但不能与已用 asset 重复
+
+### 7.1b 分配器与 lifecycle
+
+asset 绑定由分配器产出，agent 不手写：
+
+```bash
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
+```
+
+`plan` 前自动运行：
+
+```text
+scripts/check_new_project.py
+```
+
+检查输入文件、person.entity_id、data_card.unit_id、visual_units 唯一性。  
+不通过则不进入分配。
+
+lifecycle：
+
+```text
+人物：approved → person_verified → used_still
+静帧：approved → available → selected_still → used_still
+i2v： approved → available → selected_frame → framed(16:9)
+      → i2v_source（原图作废）→ 成片 used_i2v
+```
+
+不变式：
+
+```text
+I1 role=person 永不进 i2v
+I2 visual_id 只消耗一次
+I3 原图 selected_frame 后作废，不可再作静帧
 ```
 
 ### 7.2 shot_plan
@@ -963,6 +1183,37 @@ checks 全 pass
 ```
 
 agent 手写一个 `status=PASS` 不构成通过。
+
+### 7.6 中英双语_生产P（后期参考）
+
+文件：
+
+```text
+EPxx_中英双语_生产P.txt
+```
+
+内容：
+
+```text
+P 编号
+ASSETS: 该 P 的素材路径
+EN: 时间码
+ZH: 中文段
+EN: 英文段
+```
+
+用途：
+
+```text
+只给后期人员查看
+不是 TTS 输入
+不是 READY 文件
+不交付下游
+不进入 media_manifest
+```
+
+生产P可以包含更细的镜头/素材信息；它不替代 `shot_plan`。  
+下游只读 `READY` 与正式交付文件。
 
 ## 8. 资产与素材规则
 
@@ -1150,7 +1401,10 @@ EPxx_media_manifest.csv
 EPxx_asset_registry.csv
 EPxx_素材定位总表.json
 EPxx_plate_meta.csv
+EPxx_中英双语_orig.txt
 ```
+
+`orig` 的 Outro / 来源 / Sources 由下游查阅并引用。
 
 ## 11. 参考文件
 
@@ -1188,6 +1442,7 @@ contracts/api_gen_log.json
 contracts/visual_units.json
 contracts/pre_shot_plan.json
 contracts/i2v_plan.json
+contracts/spare_i2v.json
 contracts/search_candidate_pool.json
 contracts/lipsync_selection.json
 contracts/lipsync_manifest.json

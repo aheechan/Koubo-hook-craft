@@ -1,0 +1,7 @@
+{
+  "file": "EPxx_spare_i2v.csv",
+  "version": "1",
+  "primary_key": "asset_id",
+  "required": ["asset_id", "reason", "created_at"],
+  "nonempty": ["asset_id", "reason"]
+}

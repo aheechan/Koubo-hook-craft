@@ -17,7 +17,7 @@ class TestAPrime(unittest.TestCase):
         self.assertNotIn("manual", p["source_classes"])
 
     def test_contracts(self):
-        for name in ["entity_register.json", "entity_occurrence.json", "asset_registry.json", "shot_plan.json", "api_gen_log.json", "visual_units.json", "pre_shot_plan.json", "i2v_plan.json", "search_candidate_pool.json", "lipsync_selection.json", "lipsync_manifest.json", "fact_check.json", "redline_review.json", "data_inventory.json", "data_card_inventory.json"]:
+        for name in ["entity_register.json", "entity_occurrence.json", "asset_registry.json", "shot_plan.json", "api_gen_log.json", "visual_units.json", "pre_shot_plan.json", "i2v_plan.json", "spare_i2v.json", "search_candidate_pool.json", "lipsync_selection.json", "lipsync_manifest.json", "fact_check.json", "redline_review.json", "data_inventory.json", "data_card_inventory.json"]:
             c = json.loads((S / "contracts" / name).read_text(encoding="utf-8"))
             self.assertIn("required", c)
             self.assertIn("primary_key", c)

@@ -4,12 +4,16 @@
 
 Usage: check_structure.py <project_dir>
 """
-import sys
+import sys, json
 from pathlib import Path
 
 project = Path(sys.argv[1])
 root = project / "Agent_Work"
 allow_top = {"online_search", "shot_plan", "state"}
+# downstream-owned dirs are outside this skill's gate
+_pol = Path(__file__).resolve().parents[1] / "policy" / "default.json"
+if _pol.exists():
+    allow_top |= set(json.loads(_pol.read_text(encoding="utf-8")).get("extra_top_dirs", []))
 allow_archive_prefix = "_archive_"
 required = {
     "online_search/image", "online_search/video", "online_search/entity",

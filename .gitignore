@@ -3,10 +3,10 @@ __pycache__/
 .env
 .env.*
 secrets/
-.dsh/secrets/
 Agent_Work/
 VO_render/
 VO_face render/
+delivery/
 *.mp3
 *.wav
 *.mp4

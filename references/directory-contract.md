@@ -1,7 +1,20 @@
 # Agent_Work 目录合同
 
-参照已验证的稳定项目结构。  
+参照 EP22 稳定结构。  
 新项目必须先 scaffold，不允许在 `Agent_Work` 根目录临时新建分类目录。
+
+## 上下游边界
+
+```text
+上游区（本 skill 管）：
+  online_search / shot_plan / state
+
+下游区：
+  Agent_Work/Manual_Tipz（video-explainer 管，本 skill 不检查）
+  <Project>/delivery（镜像根，在项目根，不在 Agent_Work）
+
+check_structure 只查上游区 + policy.extra_top_dirs
+```
 
 ## 项目根
 
@@ -9,6 +22,13 @@
 <Project>/
   VO_render/              TTS
   VO_face render/         Lip-sync 输出 + 角色形象照片
+```
+
+i2v 成片命名：
+
+```text
+EPxx_I2V_Pxx_kk.mp4
+kk 两位零填充（P04_01，不是 P04_1）
 ```
 
 Lip-sync 角色照片放在：
@@ -21,7 +41,7 @@ VO_face render/
 
 ```text
 role=lip_sync_source
-source_type=ai
+source_type=upload
 status=approved
 ```
 

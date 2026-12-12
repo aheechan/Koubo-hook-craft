@@ -397,12 +397,28 @@ Lip-sync 只处理口型，不改 P、TTS、sentence_timing。
 
 ## 8. i2v / shot_plan
 
+首帧必须先过：
+
+```text
+scripts/prepare_i2v_frame.py
+→ 16:9 cover-crop
+→ 图片 + .json
+→ asset_registry role=i2v_frame
+```
+
 产出：
 
 ```text
 EPxx_i2v_plan.csv
-Agent_Work/video/EPxx_Pxx_i2v.mp4
+Agent_Work/shot_plan/i2v/EPxx_Pxx_i2v.mp4
 EPxx_shot_plan.csv
+```
+
+硬规则：
+
+```text
+未过 prepare_i2v_frame.py 的原始图不得提交 i2v
+网络搜索的人物不得裁切、不得进入 i2v
 ```
 
 规则：

@@ -15,16 +15,13 @@ root = Path(sys.argv[1]); prefix = sys.argv[2]; out = Path(sys.argv[3])
 mirror_root = Path(sys.argv[4]) if len(sys.argv) > 4 else None
 plan = root / f"{prefix}_shot_plan.csv"
 rows = list(csv.DictReader(open(plan, encoding="utf-8-sig")))
+reg = {r["asset_id"]: r.get("file", "") for r in csv.DictReader(open(root / f"{prefix}_asset_registry.csv", encoding="utf-8-sig"))}
 seen = set(); items = []
 for r in rows:
     aid = r["asset_id"]
     if aid in seen: continue
     seen.add(aid)
-    if r["asset_type"] == "i2v":
-        src = root / "Agent_Work/video" / f"{prefix}_{aid}_i2v.mp4"
-    else:
-        src = next((root / "Agent_Work/image" / f"{aid}{ext}" for ext in (".png", ".jpg", ".jpeg", ".webp")
-                    if (root / "Agent_Work/image" / f"{aid}{ext}").exists()), None)
+    src = root / reg[aid] if aid in reg and reg[aid] else None
     if not src or not src.exists():
         items.append({"asset_id": aid, "source_file": "", "mirror_file": "", "sha256": "", "mirror_sha256": "", "size": "", "match": "false"})
         continue

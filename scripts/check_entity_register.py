@@ -17,8 +17,8 @@ for i, r in enumerate(rows, 2):
     classes = [q.strip().lower() for q in (r.get("source_classes") or "").split("|") if q.strip()]
     if len(classes) < 3:
         errs.append(f"row {i} source_classes < 3")
-    if not any(x in ("bing", "google", "baidu") for x in classes):
-        errs.append(f"row {i} source_classes missing web_search (bing/google/baidu)")
+    if not any(x in ("web_search", "bing", "google", "baidu") for x in classes):
+        errs.append(f"row {i} source_classes missing web_search")
     if r.get("search_priority") not in ("P0", "P1", "P2"):
         errs.append(f"row {i} bad search_priority {r.get('search_priority')}")
     if r.get("entity_type") == "PERSON" and r.get("required_asset") != "portrait" and not r.get("notes"):

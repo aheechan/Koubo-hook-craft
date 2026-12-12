@@ -2,13 +2,13 @@
 
 **中文** | [English](README.md)
 
-**版本：v0.1.74**  
-**Skill 内部版本：v174**  
+**版本：v0.1.83**  
+**Skill 内部版本：v183**  
 **定位：口播视频上游生产系统，不负责最终渲染。**
 
 `koubo-hook-craft` 把已经写好的中英文口播稿，变成可交给 `video-explainer` 渲染的 1080p 视频资产包。
 
-它覆盖从脚本到 `READY` 的完整上游：
+覆盖：
 
 ```text
 事实核对
@@ -26,55 +26,43 @@
 → step25 / READY
 ```
 
-最终动效、版式、逐帧渲染由 `video-explainer` 负责。
+---
+
+## 1. 新项目从哪开始
+
+新 agent 先读：
+
+[START-HERE.md](START-HERE.md)
+
+```bash
+python scripts/koubo.py init <project>
+```
+
+`init` 会：
+
+```text
+建 Agent_Work / VO_render / VO_face render
+复制 templates/*.csv 空表头
+```
+
+新项目直接使用 v5：
+
+```text
+asset_registry.lifecycle
+asset_registry.entity_id
+```
+
+新项目不需要 `migrate_roles.py`。
 
 ---
 
-## 1. 它解决什么问题
-
-口播视频制作最容易失控的不是“不会写 prompt”，而是：
-
-```text
-事实没核完就先找图
-核心人物/作品用 AI 替代
-搜索没跑完就先调 API
-目录越做越乱
-字段越改越漂移
-Lip-sync 选 P 靠临时判断
-shot_plan 和媒体文件对不上
-READY 靠手工写
-```
-
-这个 skill 把这些动作变成：
-
-```text
-状态机
-合同
-门闸
-证据
-人工批准点
-```
-
-它不保证内容一定好看，但保证：
-
-```text
-阶段不能跳过
-字段不能漂移
-路径不能乱放
-没有 gate 不能 READY
-```
-
----
-
-## 2. 核心设计：A′
-
-### 2.1 状态机
+## 2. 新项目主流程
 
 ```text
 step0   目录 / 凭据
 step1a  事实 / 红线 / P 划分
 step1b  TTS / sentence_timing / SRT
-step2.5 实体 / 搜索 / data / visual_units / pre_shot
+step2.5 实体 / 搜索 / data / visual_units
 step2.6 API 生图
 step2.5b asset_registry / footage
 step3   Lip-sync
@@ -82,131 +70,91 @@ step4   i2v / shot_plan / media / plate / step25
 ready
 ```
 
-状态保存在：
-
-```text
-<project>/Agent_Work/state/EPxx_state.json
-```
-
-`gate fail`：
-
-```text
-不 advance
-连续 3 次 fail → blocked
-```
-
-### 2.2 单一入口
+核心命令：
 
 ```bash
 python scripts/koubo.py init <project>
-python scripts/koubo.py status <project>
 python scripts/koubo.py next <project>
+python scripts/koubo.py gate <project> --step stepX --dry-run
 python scripts/koubo.py advance <project>
-python scripts/koubo.py gate <project> --step step2.5 --dry-run
-python scripts/koubo.py approve <project> unblock --unblock
 python scripts/koubo.py ready <project>
 ```
 
-### 2.3 合同
+---
 
-```text
-contracts/
-  entity_register.json
-  entity_occurrence.json
-  asset_registry.json
-  shot_plan.json
-  api_gen_log.json
-  visual_units.json
-  pre_shot_plan.json
-  i2v_plan.json
-  search_candidate_pool.json
-  lipsync_selection.json
-  lipsync_manifest.json
-  fact_check.json
-  redline_review.json
-  data_inventory.json
-  data_card_inventory.json
+## 3. 分配器
+
+素材绑定不手写，由分配器产出：
+
+```bash
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
 ```
 
-字段、主键、枚举、必填项由合同定义，不靠记忆。
-
-### 2.4 门闸
+`plan` 前自动运行：
 
 ```text
-gates/
-  gate0_structure.py
-  gate1a_writing.py
-  gate1b_writing.py
-  gate2_search.py
-  gate2c_api.py
-  gate2b_asset.py
-  gate3_lipsync.py
-  gate4_shot_ready.py
+scripts/check_new_project.py
 ```
 
-每个 gate 只做“通过 / 不通过”，并把证据写入：
+检查：
 
 ```text
-Agent_Work/state/EPxx_gate_*.json
+production_plan
+entity_register
+entity_occurrence
+visual_units
+asset_registry
+sentence_timing
+person.entity_id
+data_card.unit_id
 ```
 
-### 2.5 step25
-
-`step25_review.py` 重新运行：
+`plan` 产出：
 
 ```text
-gate0
-gate1a
-gate1b
-gate2_search
-gate2c_api
-gate2b_asset
-gate3_lipsync
+pre_shot_plan.csv
+i2v_plan.csv
+asset_registry.lifecycle
 ```
 
-gate4 主动运行它，不信任 agent 手写的 `step25_review.json`。
+`finalize` 产出：
+
+```text
+shot_plan.csv
+media_manifest.csv
+spare_i2v.csv
+asset_registry 终态
+```
+
+`finalize` 自动把 shot 资产复制到：
+
+```text
+<Project>/delivery/
+```
+
+`media_manifest` 的 `match` 才能为 true。
 
 ---
 
-## 3. 主要功能
+## 4. 主要功能
 
-### 3.1 写作与事实
-
-```text
-事实状态：confirmed / corrected / qualified / paraphrase /
-secondary / unverified / interpretation / author_argument /
-disputed / political_context
-```
-
-`unverified` 不得进入 TTS。
-
-红线检查：
+### 4.1 写作与事实
 
 ```text
-first_person_experience
-fake_deadline
-threat
-correlation_as_causation（人工）
+confirmed / corrected / qualified / paraphrase /
+secondary / unverified / interpretation /
+author_argument / disputed / political_context
 ```
 
-### 3.2 搜索
+`unverified` 不进入 TTS。
 
-每个实体：
+### 4.2 搜索
 
 ```text
 ≥3 query
-≥3 类 source_classes
-至少 1 类 bing / google / baidu
-```
-
-来源类别：
-
-```text
-web_search
-open_gallery
-museum
-archive
-official
+≥3 类来源
+至少 1 类 web_search
 ```
 
 候选池：
@@ -216,9 +164,9 @@ EPxx_search_candidate_pool.csv
 asset_id / file / decision / match_score / duration / source_url
 ```
 
-`match_score` 0–4，`keep + score>=3` 才计入覆盖。
+评分 1–5，`keep + score>=3` 计入覆盖。
 
-### 3.3 覆盖率
+### 4.3 覆盖率
 
 ```text
 搜索覆盖：硬门槛 ≥26%，软目标 ≤39%
@@ -226,9 +174,7 @@ asset_id / file / decision / match_score / duration / source_url
 预排使用：硬门槛 ≥13%，软目标 ≤26%
 ```
 
-P0 是优先级，不是百分比。
-
-### 3.4 资产
+### 4.4 资产
 
 ```text
 asset_registry 是唯一事实源
@@ -238,19 +184,54 @@ i2v 3–9s
 sha256 / dhash / source_url / license / author / retrieved_at
 ```
 
-### 3.5 i2v
+lifecycle：
 
 ```text
-unit_count(P) >= 4：i2v 必选
-unit_count(P) < 4：不做 i2v
-
-n_i2v = 4..min(8, unit_count, floor(vo_sec/3))
-
-floor(vo_sec/3) < 4
-→ 不做 i2v，用静帧
+available
+person_verified
+selected_still
+used_still
+selected_frame
+framed
+i2v_source
+used_i2v
+spare
 ```
 
-### 3.6 Lip-sync
+### 4.5 i2v
+
+```text
+unit_count >= 4：i2v 必选
+unit_count < 4：不做 i2v
+```
+
+条数：
+
+```text
+unit>=6 且 floor(vo_sec/3)>=4：
+n = 4..min(8, unit_count, floor(vo_sec/3))
+
+4<=unit<6：
+n = 1..min(8, unit_count, floor(vo_sec/3))
+```
+
+首帧：
+
+```text
+必须先过 scripts/prepare_i2v_frame.py
+16:9 cover-crop
+输出图 + .json
+asset_registry role=i2v_frame
+```
+
+网络搜索的人物：
+
+```text
+不得裁切
+不得进入 i2v
+```
+
+### 4.6 Lip-sync
 
 角色图固定：
 
@@ -261,112 +242,76 @@ floor(vo_sec/3) < 4
 选择：
 
 ```text
-首 P
-+ 尾 P
-+ 所有 vo_sec < 25s 的 P
+首 P + 尾 P + 所有 vo_sec < 25s 的 P
 ```
 
-`vo_sec` 是该 P 实际口播音频时长，不是 `en_sec`。
+`vo_sec` 是该 P 实际口播音频时长。
 
-### 3.7 语言
-
-支持：
+输出：
 
 ```text
-zh
-en
-bilingual
+VO_face render/EPxx_Pxx_lipsync.mp4
+VO_face render/EPxx_lipsync_manifest.csv
 ```
 
-中文轨：
+Lip-sync 只作后期二次制作素材：
 
 ```text
-VO_render/EPxx_ZH_Pxx_vo.mp3
-VO_render/EPxx_ZH_full.mp3
-EPxx_sentence_timing_zh.json
-EPxx_ZH.srt
-```
-
-英文轨：
-
-```text
-VO_render/EPxx_Pxx_vo.mp3
-VO_render/EPxx_EN_full.mp3
-EPxx_sentence_timing.json
-EPxx_EN_full.srt
+进 lipsync_manifest
+进 READY
+不进 shot_plan
+不进 media_manifest
+不进 footage
 ```
 
 ---
 
-## 4. 优势
+## 5. 优势
 
-### 4.1 执行可验证
+### 5.1 新项目开箱即用
 
-不是“文档说应该这样”，而是：
+`init` 自动铺表头，`check_new_project` 自动预检，`assign_assets` 自动分配。
+
+### 5.2 执行可验证
 
 ```text
 gate 不通过 → 不能进入下一步
 ```
 
-### 4.2 变更可控
-
-阈值在：
+### 5.3 分配器是唯一写源
 
 ```text
-policy/default.json
+agent 不手写 pre_shot 绑定
+不手改 lifecycle
 ```
 
-字段在：
+### 5.4 交付可对账
 
 ```text
-contracts/
+R1 asset_type ↔ media_type
+R2 i2v 集合
+R3 孤儿
+R5 manifest 覆盖
+R6 READY counts
+R7 pre_shot ↔ shot_plan
 ```
 
-步骤在：
+### 5.5 下游边界清楚
 
 ```text
-workflow.json
+Agent_Work/Manual_Tipz
+  下游产物目录
+  不触发 gate
+  不检查
+
+<Project>/delivery
+  镜像根
+  不在 Agent_Work 下
 ```
-
-不是散落在多个 prompt 里。
-
-### 4.3 可追溯
-
-每个 gate 输出：
-
-```text
-checks
-evidence
-artifact hash
-```
-
-失败先看：
-
-```text
-Agent_Work/state/EPxx_gate_*.json
-```
-
-### 4.4 适合无人值守
-
-```text
-state 记录当前步骤
-gate 阻断错误推进
-3 次失败自动 blocked
-approve --unblock 解封
-```
-
-### 4.5 适合多项目复用
-
-```text
-policy/default.json        全项目共享
-policy/<prefix>.json       单项目覆盖
-```
-
-不把单项目规则写进默认策略。
 
 ---
 
-## 5. 目录结构
+## 6. 目录结构
 
 ```text
 Koubo-hook-craft/
@@ -385,6 +330,7 @@ Koubo-hook-craft/
   gates/
   scripts/
   references/
+  templates/
   assets/
   examples/
   tests/
@@ -403,24 +349,23 @@ Koubo-hook-craft/
       i2v/
       i2v_frames/
     state/
-    _archive_YYYYMMDD/
   VO_render/
   VO_face render/
-    character_ref.png
+  delivery/
 ```
 
 ---
 
-## 6. 快速开始
+## 7. 快速开始
 
-### 6.1 安装
+### 7.1 安装
 
 下面两种方式任选其一。
 
 **从发布包安装（不需要 git）：**
 
-1. 打开 [Releases](https://github.com/aheechan/Koubo-hook-craft/releases)，在 `v0.1.74` 下下载 `Koubo-hook-craft_v0.1.74.zip`。
-2. 解压到任意目录，压缩包内只有一个 `Koubo-hook-craft_v0.1.74/` 文件夹。
+1. 打开 [Releases](https://github.com/aheechan/Koubo-hook-craft/releases)，在 `v0.1.83` 下下载 `Koubo-hook-craft_v0.1.83.zip`。
+2. 解压到任意目录，压缩包内只有一个 `Koubo-hook-craft_v0.1.83/` 文件夹。
 3. 在该文件夹内安装依赖：
 
 ```bash
@@ -437,16 +382,7 @@ cd Koubo-hook-craft
 python -m pip install -r requirements.txt
 ```
 
-需要：
-
-```text
-Python 3.10+
-ffmpeg
-ComfyUI / API gateway
-RunningHub key（可选，i2i 用）
-```
-
-### 6.2 凭据
+### 7.2 凭据
 
 ```powershell
 $env:API_GATEWAY="http://<gateway>:8000"
@@ -455,64 +391,56 @@ $env:COMFY_API_TOKEN="<token>"
 $env:RUNNINGHUB_API_KEY="<key>"
 ```
 
-检查：
-
-```bash
-python scripts/check_credentials.py
-```
-
-### 6.3 建项目
+### 7.3 建项目
 
 ```bash
 python scripts/koubo.py init <project>
 python scripts/koubo.py next <project>
 ```
 
-### 6.4 跑门闸
+### 7.4 分配
 
 ```bash
-python scripts/koubo.py gate <project> --step step1a --dry-run
-python scripts/koubo.py gate <project> --step step1a
-python scripts/koubo.py advance <project>
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
 ```
 
-### 6.5 READY
+### 7.5 验收
 
 ```bash
+python scripts/koubo.py gate <project> --step step4
 python scripts/koubo.py ready <project>
 ```
 
 ---
 
-## 7. 已知限制
+## 8. 旧项目
+
+只有已有旧 `asset_registry.csv` 的项目才需要：
+
+[references/legacy-migration.md](references/legacy-migration.md)
+
+新项目不需要。
+
+---
+
+## 9. 已知限制
 
 ```text
-1. 视觉识别 gate 尚未接入（D4）
-   close_read_assets 只生成 worklist，不做视觉判断
-
-2. TTS 只接收 text
-   没有 voice / speed / SSML / 发音词典接口
-
-3. 专名发音需要 references/pronunciation.md
-   通过 tts_text 重拼，不能改字幕
-
-4. 中文 TTS 需要独立中文轨
-   不能和英文混成一条
-
-5. variation_axes 已改为 category:value
-   旧格式不再兼容
-
-6. step25 是同一套 gate 重跑
-   不是独立 reviewer / 人类审查
+视觉识别 gate 尚未接入
+TTS 只接收 text，无 voice / speed / SSML
+专名发音依赖 tts_text / pronunciation.md
+中文 TTS 需要独立中文轨
+R4 visual 去重为 visual_id 精确唯一
 ```
 
 ---
 
-## 8. 版本
+## 10. 版本
 
 ```text
-Release: v0.1.74
-Skill:   v174
+Release: v0.1.83
+Skill:   v183
 ```
 
 迭代记录：
@@ -523,12 +451,12 @@ Skill:   v174
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-使用入口：
+GitHub 发布：
 
-[START-HERE.md](START-HERE.md)
+[docs/PUBLISHING.md](docs/PUBLISHING.md)
 
 ---
 
-## 9. 许可
+## 11. 许可
 
 MIT，见 [LICENSE](LICENSE)。

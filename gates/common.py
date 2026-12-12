@@ -83,3 +83,23 @@ def validate_contract(path: Path, contract_name: str):
             if r.get(f) and r[f] not in allowed:
                 errs.append(f"bad {f}={r[f]} in {r.get(pk, '?')}")
     return errs, {"rows": len(rs), "header": header}
+
+def unit_key(row):
+    """shot_plan uses visual_unit_id; pre_shot/i2v use unit_id."""
+    return row.get("visual_unit_id") or row.get("unit_id") or ""
+
+def visual_key(row):
+    return row.get("sha256") or row.get("visual_id") or ""
+
+def lifecycle_of(reg_rows, asset_id):
+    return next((r.get("lifecycle") for r in reg_rows if r.get("asset_id") == asset_id), None)
+
+def hamming(a, b):
+    try:
+        return (int(str(a), 16) ^ int(str(b), 16)).bit_count()
+    except Exception:
+        return 64
+
+def spare_read(project: Path, prefix: str):
+    return rows(project / f"{prefix}_spare_i2v.csv") or []
+

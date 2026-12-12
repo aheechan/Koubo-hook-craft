@@ -2,13 +2,13 @@
 
 **English** | [中文](README.zh.md)
 
-**Version: v0.1.74**  
-**Skill internal version: v174**  
+**Version: v0.1.83**  
+**Skill internal version: v183**  
 **Scope: an upstream production system for talking-head videos. It does not render the final cut.**
 
 `koubo-hook-craft` turns an already-written Chinese or English talking-head script into a 1080p video asset pack that can be handed to `video-explainer` for rendering.
 
-It covers the complete upstream chain from script to `READY`:
+It covers:
 
 ```text
 fact check
@@ -26,55 +26,43 @@ fact check
 → step25 / READY
 ```
 
-Final motion design, layout and frame-by-frame rendering are handled by `video-explainer`.
+---
+
+## 1. Where a new project starts
+
+A new agent reads this first:
+
+[START-HERE.md](START-HERE.md)
+
+```bash
+python scripts/koubo.py init <project>
+```
+
+`init` does:
+
+```text
+creates Agent_Work / VO_render / VO_face render
+copies the empty CSV headers from templates/*.csv
+```
+
+New projects use v5 directly:
+
+```text
+asset_registry.lifecycle
+asset_registry.entity_id
+```
+
+New projects never need `migrate_roles.py`.
 
 ---
 
-## 1. What problem it solves
-
-What usually derails a talking-head video is not "failing to write a good prompt", but this:
-
-```text
-looking for images before facts are verified
-replacing key people or works with AI
-calling APIs before search is finished
-directories drifting into chaos
-fields drifting with every edit
-choosing lip-sync P's by gut feeling
-shot_plan no longer matching the media files
-writing READY by hand
-```
-
-This skill turns those actions into:
-
-```text
-a state machine
-contracts
-gates
-evidence
-human approval points
-```
-
-It does not guarantee the content will be good, but it guarantees:
-
-```text
-stages cannot be skipped
-fields cannot drift
-paths cannot be misplaced
-no gate means no READY
-```
-
----
-
-## 2. Core design: A′
-
-### 2.1 State machine
+## 2. Main pipeline for new projects
 
 ```text
 step0   directory / credentials
 step1a  facts / redline / P segmentation
 step1b  TTS / sentence_timing / SRT
-step2.5 entities / search / data / visual_units / pre_shot
+step2.5 entities / search / data / visual_units
 step2.6 API image generation
 step2.5b asset_registry / footage
 step3   lip-sync
@@ -82,131 +70,91 @@ step4   i2v / shot_plan / media / plate / step25
 ready
 ```
 
-State is stored at:
-
-```text
-<project>/Agent_Work/state/EPxx_state.json
-```
-
-On `gate fail`:
-
-```text
-no advance
-3 consecutive fails → blocked
-```
-
-### 2.2 Single entry point
+Core commands:
 
 ```bash
 python scripts/koubo.py init <project>
-python scripts/koubo.py status <project>
 python scripts/koubo.py next <project>
+python scripts/koubo.py gate <project> --step stepX --dry-run
 python scripts/koubo.py advance <project>
-python scripts/koubo.py gate <project> --step step2.5 --dry-run
-python scripts/koubo.py approve <project> unblock --unblock
 python scripts/koubo.py ready <project>
 ```
 
-### 2.3 Contracts
+---
 
-```text
-contracts/
-  entity_register.json
-  entity_occurrence.json
-  asset_registry.json
-  shot_plan.json
-  api_gen_log.json
-  visual_units.json
-  pre_shot_plan.json
-  i2v_plan.json
-  search_candidate_pool.json
-  lipsync_selection.json
-  lipsync_manifest.json
-  fact_check.json
-  redline_review.json
-  data_inventory.json
-  data_card_inventory.json
+## 3. Allocator
+
+Asset bindings are not written by hand; the allocator produces them:
+
+```bash
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
 ```
 
-Fields, primary keys, enums and required entries are defined by contracts, not by memory.
-
-### 2.4 Gates
+Before `plan`, it runs this automatically:
 
 ```text
-gates/
-  gate0_structure.py
-  gate1a_writing.py
-  gate1b_writing.py
-  gate2_search.py
-  gate2c_api.py
-  gate2b_asset.py
-  gate3_lipsync.py
-  gate4_shot_ready.py
+scripts/check_new_project.py
 ```
 
-Each gate only decides "pass / fail" and writes its evidence to:
+which checks:
 
 ```text
-Agent_Work/state/EPxx_gate_*.json
+production_plan
+entity_register
+entity_occurrence
+visual_units
+asset_registry
+sentence_timing
+person.entity_id
+data_card.unit_id
 ```
 
-### 2.5 step25
-
-`step25_review.py` re-runs:
+`plan` produces:
 
 ```text
-gate0
-gate1a
-gate1b
-gate2_search
-gate2c_api
-gate2b_asset
-gate3_lipsync
+pre_shot_plan.csv
+i2v_plan.csv
+asset_registry.lifecycle
 ```
 
-gate4 runs it itself; it does not trust a hand-written `step25_review.json` from the agent.
+`finalize` produces:
+
+```text
+shot_plan.csv
+media_manifest.csv
+spare_i2v.csv
+asset_registry final state
+```
+
+`finalize` copies the shot assets to:
+
+```text
+<Project>/delivery/
+```
+
+Only then can `media_manifest`'s `match` be true.
 
 ---
 
-## 3. Main features
+## 4. Main features
 
-### 3.1 Writing and facts
-
-```text
-fact status: confirmed / corrected / qualified / paraphrase /
-secondary / unverified / interpretation / author_argument /
-disputed / political_context
-```
-
-`unverified` must not enter TTS.
-
-Redline checks:
+### 4.1 Writing and facts
 
 ```text
-first_person_experience
-fake_deadline
-threat
-correlation_as_causation (human review)
+confirmed / corrected / qualified / paraphrase /
+secondary / unverified / interpretation /
+author_argument / disputed / political_context
 ```
 
-### 3.2 Search
+`unverified` does not enter TTS.
 
-For every entity:
+### 4.2 Search
 
 ```text
 ≥3 queries
-≥3 source_classes
-at least one of bing / google / baidu
-```
-
-Source classes:
-
-```text
-web_search
-open_gallery
-museum
-archive
-official
+≥3 source classes
+at least 1 web_search class
 ```
 
 Candidate pool:
@@ -216,9 +164,9 @@ EPxx_search_candidate_pool.csv
 asset_id / file / decision / match_score / duration / source_url
 ```
 
-`match_score` ranges 0–4; only `keep + score>=3` counts toward coverage.
+Scores run 1–5; only `keep + score>=3` counts toward coverage.
 
-### 3.3 Coverage
+### 4.3 Coverage
 
 ```text
 search coverage: hard floor ≥26%, soft target ≤39%
@@ -226,9 +174,7 @@ actual usage:    hard floor ≥13%, soft target ≤26%
 pre-scheduled:   hard floor ≥13%, soft target ≤26%
 ```
 
-P0 is a priority, not a percentage.
-
-### 3.4 Assets
+### 4.4 Assets
 
 ```text
 asset_registry is the single source of truth
@@ -238,19 +184,54 @@ the same (P, asset_id) is never repeated
 sha256 / dhash / source_url / license / author / retrieved_at
 ```
 
-### 3.5 i2v
+Lifecycle:
 
 ```text
-unit_count(P) >= 4: i2v required
-unit_count(P) < 4:  no i2v
-
-n_i2v = 4..min(8, unit_count, floor(vo_sec/3))
-
-floor(vo_sec/3) < 4
-→ no i2v, use still frames instead
+available
+person_verified
+selected_still
+used_still
+selected_frame
+framed
+i2v_source
+used_i2v
+spare
 ```
 
-### 3.6 Lip-sync
+### 4.5 i2v
+
+```text
+unit_count >= 4: i2v required
+unit_count < 4:  no i2v
+```
+
+Shot count:
+
+```text
+unit>=6 and floor(vo_sec/3)>=4:
+n = 4..min(8, unit_count, floor(vo_sec/3))
+
+4<=unit<6:
+n = 1..min(8, unit_count, floor(vo_sec/3))
+```
+
+First frame:
+
+```text
+must go through scripts/prepare_i2v_frame.py first
+16:9 cover-crop
+outputs an image + .json
+asset_registry role=i2v_frame
+```
+
+People found through web search:
+
+```text
+must not be cropped
+must not enter i2v
+```
+
+### 4.6 Lip-sync
 
 Character reference image, fixed path:
 
@@ -261,112 +242,76 @@ Character reference image, fixed path:
 Selection:
 
 ```text
-first P
-+ last P
-+ every P whose vo_sec < 25s
+first P + last P + every P whose vo_sec < 25s
 ```
 
-`vo_sec` is the actual duration of that P's voice-over audio, not `en_sec`.
+`vo_sec` is the actual voice-over duration of that P.
 
-### 3.7 Languages
-
-Supported:
+Outputs:
 
 ```text
-zh
-en
-bilingual
+VO_face render/EPxx_Pxx_lipsync.mp4
+VO_face render/EPxx_lipsync_manifest.csv
 ```
 
-Chinese track:
+Lip-sync is only secondary material for post-production:
 
 ```text
-VO_render/EPxx_ZH_Pxx_vo.mp3
-VO_render/EPxx_ZH_full.mp3
-EPxx_sentence_timing_zh.json
-EPxx_ZH.srt
-```
-
-English track:
-
-```text
-VO_render/EPxx_Pxx_vo.mp3
-VO_render/EPxx_EN_full.mp3
-EPxx_sentence_timing.json
-EPxx_EN_full.srt
+enters lipsync_manifest
+enters READY
+does not enter shot_plan
+does not enter media_manifest
+does not enter footage
 ```
 
 ---
 
-## 4. Why it is built this way
+## 5. Why it is built this way
 
-### 4.1 Execution is verifiable
+### 5.1 New projects work out of the box
 
-Not "the docs say it should be done this way", but:
+`init` lays down the headers, `check_new_project` pre-checks, `assign_assets` allocates.
+
+### 5.2 Execution is verifiable
 
 ```text
 gate does not pass → cannot move on
 ```
 
-### 4.2 Changes are contained
-
-Thresholds live in:
+### 5.3 The allocator is the only writer
 
 ```text
-policy/default.json
+agents do not hand-write pre_shot bindings
+nobody edits lifecycle by hand
 ```
 
-Fields live in:
+### 5.4 Delivery can be reconciled
 
 ```text
-contracts/
+R1 asset_type ↔ media_type
+R2 i2v set
+R3 orphans
+R5 manifest coverage
+R6 READY counts
+R7 pre_shot ↔ shot_plan
 ```
 
-Steps live in:
+### 5.5 Downstream boundaries are explicit
 
 ```text
-workflow.json
+Agent_Work/Manual_Tipz
+  downstream output directory
+  triggers no gate
+  is not checked
+
+<Project>/delivery
+  mirror root
+  not under Agent_Work
 ```
-
-They are not scattered across a pile of prompts.
-
-### 4.3 Everything is traceable
-
-Every gate emits:
-
-```text
-checks
-evidence
-artifact hash
-```
-
-When something fails, look here first:
-
-```text
-Agent_Work/state/EPxx_gate_*.json
-```
-
-### 4.4 Suited to unattended runs
-
-```text
-state records the current step
-gates block bad advances
-3 fails → blocked automatically
-approve --unblock lifts the block
-```
-
-### 4.5 Reusable across projects
-
-```text
-policy/default.json        shared by all projects
-policy/<prefix>.json       per-project override
-```
-
-Single-project rules are never written into the default policy.
 
 ---
 
-## 5. Repository layout
+## 6. Repository layout
 
 ```text
 Koubo-hook-craft/
@@ -385,6 +330,7 @@ Koubo-hook-craft/
   gates/
   scripts/
   references/
+  templates/
   assets/
   examples/
   tests/
@@ -403,24 +349,23 @@ Per-project working directory:
       i2v/
       i2v_frames/
     state/
-    _archive_YYYYMMDD/
   VO_render/
   VO_face render/
-    character_ref.png
+  delivery/
 ```
 
 ---
 
-## 6. Quick start
+## 7. Quick start
 
-### 6.1 Install
+### 7.1 Install
 
 Pick one of the two ways below.
 
 **From a release (no git needed):**
 
-1. Open [Releases](https://github.com/aheechan/Koubo-hook-craft/releases) and download `Koubo-hook-craft_v0.1.74.zip` from `v0.1.74`.
-2. Unzip it anywhere — the archive contains one `Koubo-hook-craft_v0.1.74/` folder.
+1. Open [Releases](https://github.com/aheechan/Koubo-hook-craft/releases) and download `Koubo-hook-craft_v0.1.83.zip` from `v0.1.83`.
+2. Unzip it anywhere — the archive contains one `Koubo-hook-craft_v0.1.83/` folder.
 3. Install the dependencies inside that folder:
 
 ```bash
@@ -437,16 +382,7 @@ cd Koubo-hook-craft
 python -m pip install -r requirements.txt
 ```
 
-Requirements:
-
-```text
-Python 3.10+
-ffmpeg
-ComfyUI / API gateway
-RunningHub key (optional, for i2i)
-```
-
-### 6.2 Credentials
+### 7.2 Credentials
 
 ```powershell
 $env:API_GATEWAY="http://<gateway>:8000"
@@ -455,64 +391,56 @@ $env:COMFY_API_TOKEN="<token>"
 $env:RUNNINGHUB_API_KEY="<key>"
 ```
 
-Check them:
-
-```bash
-python scripts/check_credentials.py
-```
-
-### 6.3 Create a project
+### 7.3 Create a project
 
 ```bash
 python scripts/koubo.py init <project>
 python scripts/koubo.py next <project>
 ```
 
-### 6.4 Run the gates
+### 7.4 Allocate
 
 ```bash
-python scripts/koubo.py gate <project> --step step1a --dry-run
-python scripts/koubo.py gate <project> --step step1a
-python scripts/koubo.py advance <project>
+python scripts/assign_assets.py <project> <prefix> --phase plan
+python scripts/assign_assets.py <project> <prefix> --phase finalize
 ```
 
-### 6.5 READY
+### 7.5 Accept
 
 ```bash
+python scripts/koubo.py gate <project> --step step4
 python scripts/koubo.py ready <project>
 ```
 
 ---
 
-## 7. Known limitations
+## 8. Older projects
+
+Only projects that already have an old `asset_registry.csv` need this:
+
+[references/legacy-migration.md](references/legacy-migration.md)
+
+New projects do not.
+
+---
+
+## 9. Known limitations
 
 ```text
-1. The visual recognition gate is not wired in yet (D4)
-   close_read_assets only produces a worklist; it makes no visual judgement
-
-2. TTS only accepts text
-   there is no voice / speed / SSML / pronunciation dictionary interface
-
-3. Proper-noun pronunciation relies on references/pronunciation.md
-   respelled through tts_text; subtitles cannot be changed
-
-4. Chinese TTS needs its own Chinese track
-   it cannot be mixed into a single track with English
-
-5. variation_axes now uses category:value
-   the old format is no longer supported
-
-6. step25 re-runs the same gates
-   it is not an independent reviewer or a human review
+the visual recognition gate is not wired in yet
+TTS only accepts text — no voice / speed / SSML
+proper-noun pronunciation relies on tts_text / pronunciation.md
+Chinese TTS needs its own Chinese track
+R4 visual de-duplication is an exact visual_id match
 ```
 
 ---
 
-## 8. Version
+## 10. Version
 
 ```text
-Release: v0.1.74
-Skill:   v174
+Release: v0.1.83
+Skill:   v183
 ```
 
 Changelog:
@@ -523,12 +451,12 @@ Architecture notes:
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-Entry point for new agents:
+Publishing notes:
 
-[START-HERE.md](START-HERE.md)
+[docs/PUBLISHING.md](docs/PUBLISHING.md)
 
 ---
 
-## 9. License
+## 11. License
 
 MIT — see [LICENSE](LICENSE).

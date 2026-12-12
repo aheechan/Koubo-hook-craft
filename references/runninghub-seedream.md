@@ -45,7 +45,7 @@ App ID: 2130919237806985218
 ```powershell
 python .dsh\skills\koubo-hook-craft\scripts\runninghub_seedream.py `
   "A cinematic wide shot of a 19th-century English cotton mill at night, gas lamps, dark blue and amber, realistic, no text, no logos" `
-  "<PROJECT_ROOT>\Agent_Work\image\01_Rawfolds_Mill_AI.png"
+  "K:\...\Agent_Work\image\01_Rawfolds_Mill_AI.png"
 ```
 
 脚本流程：
@@ -86,7 +86,7 @@ curl --location --request POST 'https://www.runninghub.ai/openapi/v2/media/uploa
 ```powershell
 python .dsh\skills\koubo-hook-craft\scripts\runninghub_multiref.py `
   "Cinematic editorial reconstruction of two founders shaking hands in a Beijing cafe, 2023, natural window light, no text, no logos" `
-  "<PROJECT_ROOT>\Agent_Work\image\AI_two_founders_cafe.png" `
+  "K:\...\Agent_Work\image\AI_two_founders_cafe.png" `
   --ref .\tmp\ref_a.jpg --ref .\tmp\ref_b.jpg
 ```
 

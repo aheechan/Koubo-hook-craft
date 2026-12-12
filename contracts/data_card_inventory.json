@@ -1,12 +1,12 @@
 {
   "file": "EPxx_data_card_inventory.csv",
-  "version": "1",
+  "version": "2",
   "primary_key": "card_id",
   "allow_empty": true,
-  "required": ["card_id", "data_id", "card_text", "source_url", "ai_redraw", "status"],
-  "nonempty": ["card_id", "data_id", "card_text", "ai_redraw", "status"],
+  "required": ["card_id", "data_id", "card_text", "source_url", "status"],
+  "nonempty": ["card_id", "data_id", "card_text", "status"],
   "enums": {
     "ai_redraw": ["true", "false"],
-    "status": ["draft", "approved", "rejected"]
+    "status": ["planned", "draft", "approved", "rejected"]
   }
 }

@@ -10,10 +10,6 @@ video-explainer
   下游：READY → 动效 → 渲染 → 成片
 ```
 
-本 skill 不负责最终渲染。
-
----
-
 ## 2. 执行层 A′
 
 ```text
@@ -22,128 +18,77 @@ policy/default.json    阈值 / 开关
 contracts/             字段 / 主键 / 枚举
 gates/                 只读检查器
 scripts/koubo.py       唯一入口
+scripts/assign_assets.py 唯一素材分配器
+templates/             新项目空表头
 <project>/Agent_Work/state/  状态 / 证据
 ```
 
-### 2.1 状态流转
+## 3. 新项目
 
 ```text
-step0
-→ step1a
-→ step1b
-→ step2.5
-→ step2.6
-→ step2.5b
-→ step3
-→ step4
-→ ready
+koubo init
+→ scaffold
+→ templates 表头
+→ step0
 ```
 
-### 2.2 gate 原则
+`assign_assets --phase plan` 前自动运行：
 
 ```text
-gate 只读项目
-gate 输出 pass / fail + evidence
-gate 不推进 state
-只有 koubo.py 能写 state
+check_new_project.py
 ```
 
-### 2.3 失败处理
+## 4. lifecycle
 
 ```text
-gate fail
-→ attempt + 1
-→ 3 次后 blocked
-→ approve --unblock 解锁
+人物：
+  approved → person_verified → used_still
+
+静帧：
+  approved → available → selected_still → used_still
+
+i2v：
+  approved → available → selected_frame → framed(16:9)
+  → i2v_source（原图作废）
+  → 成片 used_i2v
 ```
 
----
-
-## 3. 单一事实源
+## 5. 交付层
 
 ```text
-EPxx_asset_registry.csv
+R1 asset_type ↔ media_type
+R2 i2v 集合
+R3 孤儿
+R5 manifest 覆盖
+R6 READY counts
+R7 pre_shot ↔ shot_plan
 ```
 
-核心实体、数据卡、face 资产、visual selection 都必须进入 registry。
-
----
-
-## 4. 内容层
+## 6. 上下游边界
 
 ```text
-fact_check
-redline_review
-data_inventory
-data_card_inventory
-visual_units
+Agent_Work/Manual_Tipz
+  下游产物
+  不触发 gate
+
+<Project>/delivery
+  镜像根
+  不在 Agent_Work
 ```
 
-这些不是“氛围参考”，是内容严谨性的结构化证据。
-
----
-
-## 5. Lip-sync
+## 7. 旧项目
 
 ```text
-角色图：
-  VO_face render/character_ref.png
-
-选择：
-  首 P + 尾 P + 所有 vo_sec < 25s 的 P
-
-输出：
-  VO_face render/EPxx_Pxx_lipsync.mp4
-  VO_face render/EPxx_lipsync_manifest.csv
+references/legacy-migration.md
 ```
 
-`vo_sec` 是实际口播音频时长，不是 `en_sec`。
+仅旧项目使用。
 
----
-
-## 6. i2v
+## 8. 已知限制
 
 ```text
-unit_count >= 4 且 floor(vo_sec/3) >= 4
-→ n_i2v = 4..min(8, unit_count, floor(vo_sec/3))
-
-否则
-→ 不做 i2v，用静帧
-```
-
-约束：
-
-```text
-不同 unit
-不同 first_frame
-同一 (P, unit_id) 不重复
-每条 3–9s
-```
-
----
-
-## 7. 已知边界
-
-```text
-视觉识图 gate：未接入
-TTS 只传 text：无 voice / speed / SSML
-中文 TTS：需要独立中文轨
-step25：同一套 gate 重跑，不是独立 reviewer
-```
-
----
-
-## 8. 为什么不把所有规则写进 prose
-
-```text
-prose 可以解释
-gate 才能阻断
-```
-
-所以：
-
-```text
-硬规则 → contract / gate
-策略 → policy
-创作判断 → reference + 人审
+视觉识别 gate：未接入
+TTS 只传 text
+中文 TTS 需要独立轨
+R4 为 visual_id 精确唯一
 ```

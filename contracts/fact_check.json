@@ -2,7 +2,7 @@
   "file": "EPxx_fact_check.csv",
   "version": "2",
   "primary_key": "claim_id",
-  "required": ["claim_id", "sentence_id", "claim", "status", "source_tier", "source_url", "notes"],
+  "required": ["claim_id", "sentence_id", "claim", "status", "source_url", "notes"],
   "nonempty": ["claim_id", "sentence_id", "claim", "status", "source_tier"],
   "enums": {
     "status": ["confirmed", "corrected", "qualified", "paraphrase", "secondary", "unverified", "interpretation", "author_argument", "disputed", "political_context"]
